@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="it" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scheda Palestra LEO</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1f7a45">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scheda LEO">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: una colonna stretta da telefono. Barra schede in alto, scheda esercizio a blocchi, barra timer fissa in basso. */
+:root {
+  --bg: #f3f5f1;
+  --surface: #ffffff;
+  --ink: #17201a;
+  --muted: #56625a;
+  --line: #d9ded6;
+  --cell: #e3e8e0;
+  --g: #1f7a45;
+  --b: #2559b8;
+  --o: #a9500e;
+  --on-accent: #ffffff;
+  --accent: var(--g);
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101412;
+    --surface: #1a201c;
+    --ink: #eef2ee;
+    --muted: #9eaaa2;
+    --line: #2d362f;
+    --cell: #2a332d;
+    --g: #62c78b;
+    --b: #7eaaf7;
+    --o: #f2a35f;
+    --on-accent: #0b110d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101412;
+  --surface: #1a201c;
+  --ink: #eef2ee;
+  --muted: #9eaaa2;
+  --line: #2d362f;
+  --cell: #2a332d;
+  --g: #62c78b;
+  --b: #7eaaf7;
+  --o: #f2a35f;
+  --on-accent: #0b110d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+main[data-s="s1"] { --accent: var(--g); }
+main[data-s="s2"] { --accent: var(--b); }
+main[data-s="s3"] { --accent: var(--o); }
+main[data-s="guida"] { --accent: var(--ink); }
+
+button, input, summary, a { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent, var(--ink)); outline-offset: 2px; }
+
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+
+/* barra schede */
+.tabs { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tabs .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 10px; padding-bottom: 10px; }
+.tab {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  min-height: 52px; padding: 4px 2px; border-radius: 12px; text-decoration: none;
+  font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1.05; letter-spacing: .01em;
+  background: var(--surface); border: 2px solid var(--line); color: var(--ink);
+}
+.tab[data-t="s1"] { --tc: var(--g); }
+.tab[data-t="s2"] { --tc: var(--b); }
+.tab[data-t="s3"] { --tc: var(--o); }
+.tab[data-t="guida"] { --tc: var(--ink); }
+.tab[aria-current="page"] { background: var(--tc); border-color: var(--tc); color: var(--on-accent); }
+.tab:not([aria-current="page"]) { border-bottom: 4px solid var(--tc); }
+
+main.wrap { padding-bottom: 170px; }
+.warn { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--o); font-size: 15px; }
+
+/* testata seduta */
+.head { padding: 18px 0 8px; display: grid; gap: 14px; }
+.head h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1; color: var(--accent); }
+.head .sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.weeks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.wk {
+  min-height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface);
+  font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1; padding: 0 2px;
+}
+.wk small { display: block; font-family: var(--font-body); font-weight: 500; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.wk[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.wk[aria-pressed="true"] small { color: var(--on-accent); }
+.wk.long { font-size: 15px; letter-spacing: .01em; }
+
+.progress { display: grid; gap: 6px; }
+.progress .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.progress b { font-family: var(--font-display); font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.progress span { color: var(--muted); font-size: 15px; }
+.track { height: 10px; border-radius: 6px; background: var(--cell); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+
+.btn {
+  min-height: 56px; padding: 0 18px; border-radius: 14px; border: 2px solid var(--accent);
+  background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 18px; width: 100%;
+}
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.small { min-height: 48px; font-size: 16px; width: auto; }
+
+.session { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.session .time { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.session .lab { color: var(--muted); font-size: 14px; }
+.mins { display: flex; gap: 1px; height: 22px; align-items: stretch; }
+.mins i { flex: 1 1 0; min-width: 0; background: var(--cell); border-radius: 1px; }
+.mins i.on { background: var(--accent); }
+.ticks { position: relative; height: 18px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; top: 0; transform: translateX(-50%); }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+
+.fromsheet { margin: 6px 0 0; padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; font-size: 15px; color: var(--ink); }
+.fromsheet b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+
+.block { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line); color: var(--muted); font-size: 15px; }
+.block b { color: var(--ink); }
+
+/* esercizi */
+.list { display: grid; gap: 14px; margin-top: 14px; }
+.ex { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 12px; }
+.ex.complete { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.ex .top { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.ex .n { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 20px; }
+.ex h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
+.tag { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 999px; border: 1.5px solid var(--accent); color: var(--ink); font-size: 13px; font-weight: 600; }
+.meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rx { font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rest { color: var(--muted); font-size: 16px; }
+.rest b { color: var(--ink); font-family: var(--font-display); font-size: 24px; font-weight: 700; }
+.sets { display: flex; flex-wrap: wrap; gap: 8px; }
+.set {
+  width: 56px; height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg);
+  font-family: var(--font-display); font-weight: 700; font-size: 24px; display: grid; place-items: center;
+}
+.set[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.count { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.count b { color: var(--ink); }
+.nosets { margin: 0; color: var(--muted); font-size: 15px; }
+.load { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.load label { font-weight: 600; }
+.load input { min-height: 52px; width: 100%; min-width: 0; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); padding: 0 12px; font-size: 20px; font-variant-numeric: tabular-nums; }
+
+details.how { border-top: 1px solid var(--line); padding-top: 4px; }
+details.how summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; list-style: none; }
+details.how summary::-webkit-details-marker { display: none; }
+details.how summary::after { content: "+"; font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--accent); }
+details.how[open] summary::after { content: "−"; }
+.how-body { display: grid; gap: 10px; padding-bottom: 6px; }
+.how-body p { margin: 0; }
+.alt { padding: 8px 10px; border-radius: 10px; background: var(--bg); }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.figs figure { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.figs img { width: 100%; height: auto; display: block; border-radius: 10px; background: var(--cell); }
+.figs figcaption { font-size: 12px; color: var(--muted); }
+.fignote, .credit { font-size: 13px; color: var(--muted); }
+.yt { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 12px; border: 2px solid var(--line); text-decoration: none; font-weight: 600; }
+
+/* link diretto */
+.direct { margin-top: 22px; display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.direct h2, .card h2 { margin: 0; font-family: var(--font-display); font-size: 24px; }
+.direct p { margin: 0; font-size: 15px; color: var(--muted); }
+.direct input { min-height: 48px; width: 100%; min-width: 0; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); padding: 0 10px; font-size: 14px; }
+.reset { margin-top: 14px; }
+
+/* guida */
+.card { margin-top: 14px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 12px; }
+.card p, .card ul { margin: 0; }
+.card ul { padding-left: 20px; display: grid; gap: 6px; }
+
+/* barra in basso */
+#dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 2px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+#dock .wrap { display: grid; gap: 8px; padding-top: 8px; padding-bottom: 10px; }
+#dockRest { display: grid; gap: 6px; }
+#dockRest .track { height: 8px; }
+#dockRest .track i { background: var(--o); transition: width .25s linear; }
+#dockRest .row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+#dockRest small { display: block; color: var(--muted); font-size: 13px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#restTime { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+#dockRest.done { background: var(--o); color: var(--on-accent); border-radius: 12px; padding: 6px 10px; }
+#dockRest.done small { color: var(--on-accent); }
+#dockRest.done .track { display: none; }
+#dockRest.done button { background: transparent; color: var(--on-accent); border-color: var(--on-accent); }
+#dock button.mini { min-height: 52px; min-width: 64px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); font-weight: 600; }
+#dockSes { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; color: var(--muted); }
+#dockSes b { font-family: var(--font-display); font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) { .track i, #dockRest .track i { transition: none; } }
+</style>
+</head>
+<body>
+<nav class="tabs" aria-label="Sedute">
+  <div class="wrap">
+    <a class="tab" data-t="s1" href="#seduta-1">Seduta 1</a>
+    <a class="tab" data-t="s2" href="#seduta-2">Seduta 2</a>
+    <a class="tab" data-t="s3" href="#seduta-3">Seduta 3</a>
+    <a class="tab" data-t="guida" href="#guida">Guida</a>
+  </div>
+</nav>
+
+<main id="view" class="wrap"></main>
+
+<div id="dock" hidden>
+  <div class="wrap">
+    <div id="dockRest" hidden>
+      <div class="track" aria-hidden="true"><i id="restBar"></i></div>
+      <div class="row">
+        <div><small id="restName">Recupero</small><strong id="restTime" role="timer" aria-live="off">0:00</strong></div>
+        <button type="button" class="mini" id="restAdd">+15 s</button>
+        <button type="button" class="mini" id="restSkip">Salta</button>
+      </div>
+    </div>
+    <div id="dockSes" hidden><span id="sesLabel">Seduta</span><b id="sesTime">00:00:00</b></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* Indirizzo della pagina usato per i link diretti. Se vuoto, usa quello della pagina aperta. */
+  var BASE_URL = "https://frizgio.github.io/scheda-palestra-leo/";
+
+  /* ---------- Dati della scheda (copiati dal PDF) ---------- */
+  var HOW_PHOTO = "Foto: Free Exercise DB (pubblico dominio).";
+
+  var DATA = [
+    {
+      id: "s1", hash: "seduta-1", title: "Seduta 1", color: "verde",
+      note: ["tieni la prima seduta lontana dalla partita e magari non il giorno in cui hai allenamento."],
+      warmup: null,
+      ex: [
+        { id: "squat", name: "Squat", tipo: "Forza",
+          rx: ["3x6", "4x6", "4x5", "5x5", ""], sets: [3, 4, 4, 5, 0], rest: "2'", sec: 120,
+          how: "Bilanciere sulla parte alta della schiena, piedi larghi come le spalle. Scendi con la schiena dritta e le ginocchia in linea con i piedi. Spingi forte con i piedi per risalire.",
+          img: "squat", imgNote: "" },
+        { id: "rdl", name: "RDL o leg cur", tipo: "Forza",
+          rx: ["3x6", "3x8", "4x8", "3x10", ""], sets: [3, 3, 4, 3, 0], rest: "1'30\"", sec: 90,
+          how: "RDL: ginocchia appena piegate, porta il bacino indietro e fai scendere il bilanciere vicino alle gambe con la schiena piatta. Risali spingendo il bacino in avanti. Leg curl: porta i talloni verso i glutei senza inarcare la schiena.",
+          alt: "Leg curl, come scritto nella scheda («RDL o leg cur»).",
+          img: "rdl", imgNote: "La foto mostra solo il RDL. Il leg curl non ha foto." },
+        { id: "hip", name: "Hip Thrust", tipo: "Volume",
+          rx: ["3x10", "3x9", "3x8", "4x8", ""], sets: [3, 3, 3, 4, 0], rest: "1'30\"", sec: 90,
+          how: "Spalle appoggiate alla panca, bilanciere sul bacino. Spingi con i talloni fino ad avere busto e cosce in linea. Stringi i glutei in alto e scendi piano.",
+          img: "hip", imgNote: "" },
+        { id: "panca", name: "Panca piana bil", tipo: "Forza",
+          rx: ["3x8", "3x6", "3x5", "4x5", ""], sets: [3, 3, 3, 4, 0], rest: "1'30\"", sec: 90,
+          how: "Sdraiato, piedi a terra, scapole strette. Porta il bilanciere al petto con controllo. Spingi in alto senza staccare il bacino dalla panca.",
+          img: "panca", imgNote: "" },
+        { id: "rem", name: "Rematore bilanciere", tipo: "Volume",
+          rx: ["3x8", "3x9", "3x9", "3x10", ""], sets: [3, 3, 3, 3, 0], rest: "1'30\"", sec: 90,
+          how: "Busto inclinato in avanti, schiena piatta, ginocchia leggermente piegate. Tira il bilanciere verso l'ombelico. Scendi piano, senza dare slancio.",
+          img: "rem", imgNote: "" },
+        { id: "pull", name: "Pullover ez bar", tipo: "Volume",
+          rx: ["3x8", "3x8", "3x10", "3x10", ""], sets: [3, 3, 3, 3, 0], rest: "1'30\"", sec: 90,
+          how: "Sdraiato sulla panca, tieni la barra EZ sopra il petto con le braccia quasi tese. Portala dietro la testa muovendo poco i gomiti. Riportala sopra il petto usando i dorsali.",
+          img: "pull", imgNote: "Nella foto c'è un bilanciere con le braccia piegate. La tua scheda indica la barra EZ." },
+        { id: "pallof", name: "Pallof Press cavo", tipo: "Prevenzione/core",
+          rx: ["3x10", "3x11", "3x12", "4x10", ""], sets: [3, 3, 3, 4, 0], rest: "1'", sec: 60,
+          how: "Stai di lato al cavo, con il cavo all'altezza del petto. Spingi le mani in avanti e tieni un attimo. Non farti girare dal cavo.",
+          img: "pallof", imgNote: "" }
+      ]
+    },
+    {
+      id: "s2", hash: "seduta-2", title: "Seduta 2", color: "blu",
+      note: ["Sulla seconda seduta, le tenute isometriche (specie se non le hai mai fatte) possono causarti stanchezza nelle prime settimane, quindi parti ad un'intnsità un filo più bassa per far adattare il corpo e il SNC."],
+      warmup: null,
+      ex: [
+        { id: "hyper", name: "Hyperextension", tipo: "Prevenzione/core",
+          rx: ["2x8", "2x10", "3x8", "3x10", ""], sets: [2, 2, 3, 3, 0], rest: "1'", sec: 60,
+          how: "Appoggia il bacino sul cuscino, corpo in linea. Scendi con la schiena dritta. Risali fino alla linea retta, senza inarcare.",
+          img: "hyper", imgNote: "" },
+        { id: "legpress", name: "Leg press singola", tipo: "Volume",
+          rx: ["2x8", "3x8", "3x8", "3x10", ""], sets: [2, 3, 3, 3, 0], rest: "2'", sec: 120,
+          how: "Siediti e metti una gamba sola sulla pedana, piede in mezzo. Scendi piano fino a piegare bene il ginocchio, senza staccare il bacino. Spingi con tutto il piede.",
+          img: "legpress", imgNote: "Nella foto lavorano entrambe le gambe. La tua scheda indica la leg press singola." },
+        { id: "bulg", name: "Bulgarian squat iso hold", tipo: "Prevenzione/core",
+          rx: ["3x15\"", "3x20\"", "3x20\"", "1xMAX + 2x80%", ""], sets: [3, 3, 3, 3, 0], rest: "1'30\"", sec: 90,
+          how: "Piede dietro su una panca. Scendi e fermati in basso per i secondi della scheda, con il busto dritto. Settimana 4 («1xMAX + 2x80%»): una serie al massimo, poi due all'80%.",
+          img: null, imgNote: "" },
+        { id: "calf", name: "Calf raise multi power", tipo: "Volume",
+          rx: ["3x12", "4x12", "3x15", "4x15", ""], sets: [3, 4, 3, 4, 0], rest: "1'", sec: 60,
+          how: "Al Multipower, con le punte dei piedi su un rialzo. Sali più in alto che puoi sulle punte. Scendi piano fino a sentire lo stiramento.",
+          img: "calf", imgNote: "" },
+        { id: "lat", name: "Lat machine", tipo: "Volume",
+          rx: ["4x8", "4x8", "4x6", "2x5 - 2x6", ""], sets: [4, 4, 4, 4, 0], rest: "1'30\"", sec: 90,
+          how: "Siediti con le cosce bloccate sotto i cuscini. Tira la barra verso la parte alta del petto, con i gomiti verso il basso. Risali piano a braccia tese.",
+          img: "lat", imgNote: "Nella foto la presa è larga. La tua scheda non indica la presa." },
+        { id: "lento", name: "Lento manubri panca 75", tipo: "Forza",
+          rx: ["3x8", "4x8", "4x6", "3x5", ""], sets: [3, 4, 4, 3, 0], rest: "1'30\"", sec: 90,
+          how: "Seduto sulla panca regolata come scritto nella scheda («panca 75»), un manubrio per mano all'altezza delle spalle. Spingi in alto fino a braccia quasi tese. Scendi piano.",
+          img: "lento", imgNote: "Nella foto la panca è inclinata con lo schienale. Controlla l'inclinazione indicata nella tua scheda («panca 75»)." },
+        { id: "legraise", name: "Leg raise", tipo: "Prevenzione/core",
+          rx: ["3x10", "3x10", "3x12", "3x14", ""], sets: [3, 3, 3, 3, 0], rest: "1'", sec: 60,
+          how: "Stai disteso con la schiena ben appoggiata, gambe tese. Solleva le gambe fino a 90°. Scendi piano senza inarcare la schiena.",
+          img: "legraise", imgNote: "Nella foto l'esercizio è fatto sdraiato su una panca. La tua scheda non dice se sdraiato o appeso." }
+      ]
+    },
+    {
+      id: "s3", hash: "seduta-3", title: "Seduta 3", color: "arancione",
+      note: ["Terza seduta è per tenerti qualcosa di esplosivo e non farti imballare, perché visto che è qualche mese che sei fermo, dobbiamo lavorare un po' sula forza.",
+             "Già fai trasformazione esplosiva quando ti alleni, ma se dovessi fare un terzo allenamento soprattutto a ridosso di una partita, fai il giorno 3."],
+      warmup: "Mobilità e riscaldamento",
+      ex: [
+        { id: "pogo", name: "Pogo jumps", tipo: "Esplosività",
+          rx: ["3x18", "3x18", "3x20", "3x20", ""], sets: [3, 3, 3, 3, 0], rest: "1'", sec: 60,
+          how: "Piccoli salti veloci sulle punte, ginocchia quasi tese. Resta a terra il meno possibile. Busto dritto e braccia rilassate.",
+          img: null, imgNote: "" },
+        { id: "box", name: "Box jump 40cm", tipo: "Esplosività",
+          rx: ["3x3", "3x4", "4x4", "4x5", ""], sets: [3, 3, 4, 4, 0], rest: "1'", sec: 60,
+          how: "Salta sul box con uno slancio esplosivo e atterra morbido, con le ginocchia piegate. Scendi a passo, non saltando giù. Riposa un attimo tra un salto e l'altro.",
+          img: "box", imgNote: "L'altezza del box nella foto può essere diversa dai tuoi 40cm." },
+        { id: "push", name: "Push press", tipo: "Esplosività",
+          rx: ["3x4", "3x5", "3x5", "3x6", ""], sets: [3, 3, 3, 3, 0], rest: "1'30\"", sec: 90,
+          how: "Bilanciere sulle spalle. Piega le gambe di poco, poi spingi forte con le gambe e distendi le braccia sopra la testa. Riporta il bilanciere alle spalle con controllo.",
+          img: "push", imgNote: "" },
+        { id: "add0", name: "Adduttori iso 0", tipo: "Prevenzione/core",
+          rx: ["15\"x2", "10\"x3", "5\"x4", "10\"MAX x3", ""], sets: [2, 3, 4, 3, 0], rest: "1'", sec: 60,
+          how: "Tenuta senza movimento degli adduttori, per i secondi della scheda. Spingi le gambe l'una verso l'altra contro la resistenza che usi. Respira e non trattenere il fiato. «iso 0» è scritto così nella scheda.",
+          img: null, imgNote: "" },
+        { id: "add45", name: "Aduttori iso 45", tipo: "Prevenzione/core",
+          rx: ["15\"x2", "10\"x3", "5\"x4", "10\"MAX x3", ""], sets: [2, 3, 4, 3, 0], rest: "1'", sec: 60,
+          how: "Tenuta senza movimento degli adduttori, per i secondi della scheda. Spingi le gambe l'una verso l'altra contro la resistenza che usi. Respira e non trattenere il fiato. «iso 45» è scritto così nella scheda.",
+          img: null, imgNote: "" },
+        { id: "plank", name: "Plank copenhagen", tipo: "Prevenzione/core",
+          rx: ["2x0\"", "2x30\"", "3x25\"", "3x30\"", ""], sets: [2, 2, 3, 3, 0], rest: "1'", sec: 60,
+          how: "Appoggiato su un gomito, con il piede di sopra su una panca e quello sotto sospeso. Solleva il bacino fino ad avere il corpo in linea e tieni. Respira piano.",
+          img: null, imgNote: "" },
+        { id: "russian", name: "Russian twist", tipo: "Prevenzione/core",
+          rx: ["2x20", "2x20", "3x20", "3x20", ""], sets: [2, 2, 3, 3, 0], rest: "1'", sec: 60,
+          how: "Seduto, busto leggermente indietro, schiena dritta. Ruota il busto da un lato all'altro. Movimento lento e controllato.",
+          img: "russian", imgNote: "Nella foto si usa un disco come peso. La tua scheda non indica attrezzi." }
+      ]
+    }
+  ];
+
+  var GUIDE = [
+    "tieni la prima seduta lontana dalla partita e magari non il giorno in cui hai allenamento.",
+    "Sulla seconda seduta, le tenute isometriche (specie se non le hai mai fatte) possono causarti stanchezza nelle prime settimane, quindi parti ad un'intnsità un filo più bassa per far adattare il corpo e il SNC.",
+    "Terza seduta è per tenerti qualcosa di esplosivo e non farti imballare, perché visto che è qualche mese che sei fermo, dobbiamo lavorare un po' sula forza. Già fai trasformazione esplosiva quando ti alleni, ma se dovessi fare un terzo allenamento soprattutto a ridosso di una partita, fai il giorno 3.",
+    "Pesi e progressioni: quando da una settimana all'altra le ripetizioni aumentano, cerca di tenere il peso uguale o leggermente più basso, quando le ripetizioni calano il peso deve leggermente aumentare"
+  ];
+
+  var WEEKS = ["1", "2", "3", "4", "Scarico"];
+
+  /* ---------- Stato salvato nel browser ---------- */
+  var KEY = "scheda-palestra-v1";
+  var S = { week: 0, done: {}, load: {}, session: null, dur: {} };
+  var storageOk = true;
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        for (var k in p) { if (Object.prototype.hasOwnProperty.call(S, k)) S[k] = p[k]; }
+      }
+      localStorage.setItem(KEY + "-test", "1");
+      localStorage.removeItem(KEY + "-test");
+    } catch (e) { storageOk = false; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { if (storageOk) { storageOk = false; var w = document.getElementById("warn"); if (w) w.hidden = false; } }
+  }
+
+  /* ---------- Utilità ---------- */
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function mmss(sec) { sec = Math.max(0, sec); return Math.floor(sec / 60) + ":" + pad(sec % 60); }
+  function hms(ms) {
+    var t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    return pad(h) + ":" + pad(m) + ":" + pad(s);
+  }
+  function key(w, sid, eid) { return w + "|" + sid + "|" + eid; }
+  function findSd(id) { for (var i = 0; i < DATA.length; i++) if (DATA[i].id === id) return DATA[i]; return null; }
+  function findEx(sd, eid) { for (var i = 0; i < sd.ex.length; i++) if (sd.ex[i].id === eid) return sd.ex[i]; return null; }
+  function doneCount(w, sid, ex) {
+    var a = S.done[key(w, sid, ex.id)] || [], n = 0;
+    for (var i = 0; i < ex.sets[w]; i++) if (a[i]) n++;
+    return n;
+  }
+  function totals(sd, w) {
+    var t = 0, d = 0;
+    sd.ex.forEach(function (ex) { t += ex.sets[w]; d += doneCount(w, sd.id, ex); });
+    return { t: t, d: d };
+  }
+  function prevLoad(w, sid, eid) {
+    for (var i = w - 1; i >= 0; i--) { var v = S.load[key(i, sid, eid)]; if (v) return v; }
+    return "";
+  }
+
+  /* ---------- Disegno delle schede ---------- */
+  var view = document.getElementById("view");
+  var current = "s1";
+
+  function exHtml(sd, ex, idx, w) {
+    var k = key(w, sd.id, ex.id), n = ex.sets[w], done = S.done[k] || [];
+    var rx = ex.rx[w];
+    var setsHtml = "";
+    if (n > 0) {
+      for (var i = 0; i < n; i++) {
+        setsHtml += '<button type="button" class="set" data-act="set" data-ex="' + ex.id + '" data-i="' + i +
+          '" aria-pressed="' + (done[i] ? "true" : "false") + '" aria-label="Serie ' + (i + 1) + '">' + (i + 1) + "</button>";
+      }
+      setsHtml = '<div class="sets" role="group" aria-label="Serie di ' + esc(ex.name) + '">' + setsHtml + "</div>" +
+        '<div class="count" data-count="' + ex.id + '"></div>';
+    } else {
+      setsHtml = '<p class="nosets">La scheda non indica serie né ripetizioni per questa settimana.</p>';
+    }
+    var ph = prevLoad(w, sd.id, ex.id);
+    var figs = "";
+    if (ex.img) {
+      figs = '<div class="figs"><figure><img loading="lazy" src="img/' + ex.img + '-1.jpg" alt="' + esc(ex.name) + ', foto 1"><figcaption>Foto 1</figcaption></figure>' +
+        '<figure><img loading="lazy" src="img/' + ex.img + '-2.jpg" alt="' + esc(ex.name) + ', foto 2"><figcaption>Foto 2</figcaption></figure></div>' +
+        (ex.imgNote ? '<p class="fignote">' + esc(ex.imgNote) + "</p>" : "") +
+        '<p class="credit">' + HOW_PHOTO + "</p>";
+    }
+    var yt = "https://www.youtube.com/results?search_query=" + encodeURIComponent(ex.name + " esecuzione");
+    return '<article class="ex" data-ex="' + ex.id + '">' +
+      '<div class="top"><span class="n">' + (idx + 1) + '</span><div><h3>' + esc(ex.name) + '</h3><span class="tag">' + esc(ex.tipo) + "</span></div></div>" +
+      '<div class="meta"><div class="rx">' + (rx ? esc(rx) : "—") + '</div><div class="rest">Recupero <b>' + esc(ex.rest) + "</b></div></div>" +
+      setsHtml +
+      '<div class="load"><label for="ld-' + ex.id + '">Carico</label><input id="ld-' + ex.id + '" type="text" inputmode="decimal" autocomplete="off" data-act="load" data-ex="' +
+        ex.id + '" value="' + esc(S.load[k] || "") + '" placeholder="' + (ph ? "sett. prec.: " + esc(ph) : "kg") + '"></div>' +
+      '<details class="how"><summary>Come si fa</summary><div class="how-body">' +
+        "<p>" + esc(ex.how) + "</p>" +
+        (ex.alt ? '<p class="alt"><b>Se è occupato:</b> ' + esc(ex.alt) + "</p>" : "") +
+        figs +
+        '<a class="yt" href="' + yt + '" target="_blank" rel="noopener">Cerca un video su YouTube</a>' +
+      "</div></details></article>";
+  }
+
+  function renderSeduta(sd) {
+    var w = S.week;
+    var weeksHtml = WEEKS.map(function (lab, i) {
+      return '<button type="button" class="wk' + (i === 4 ? " long" : "") + '" data-act="week" data-w="' + i + '" aria-pressed="' + (i === w ? "true" : "false") + '">' +
+        lab + (i < 4 ? "<small>sett.</small>" : "") + "</button>";
+    }).join("");
+    var url = (BASE_URL || location.href.split("#")[0]) + "#" + sd.hash;
+    var html =
+      '<p class="warn" id="warn" role="status"' + (storageOk ? " hidden" : "") + ">Il salvataggio non funziona in questo browser. Carichi e serie si perdono se chiudi la pagina.</p>" +
+      '<section class="head"><div><h1>' + sd.title + "</h1></div>" +
+      '<div class="weeks" role="group" aria-label="Settimana">' + weeksHtml + "</div>" +
+      '<div class="progress"><div class="row"><span>Serie completate</span><b id="tot"></b></div><div class="track"><i id="totBar"></i></div></div>' +
+      '<div id="sessionBox"></div></section>' +
+      '<div class="fromsheet"><b>Dalla tua scheda</b>' + sd.note.map(function (t) { return "<p style=\"margin:0\">" + esc(t) + "</p>"; }).join("") + "</div>" +
+      '<div class="block"><b>Riscaldamento:</b> ' + (sd.warmup ? esc(sd.warmup) + ". La scheda non indica altro." : "non indicato nella scheda.") + "</div>" +
+      '<div class="list">' + sd.ex.map(function (ex, i) { return exHtml(sd, ex, i, w); }).join("") + "</div>" +
+      '<div class="block"><b>Stretching finale:</b> non indicato nella scheda.</div>' +
+      '<button type="button" class="btn ghost reset" id="resetBtn" data-act="reset">Azzera le serie di questa settimana</button>' +
+      '<section class="direct"><h2>Link diretto</h2><p>Per aggiungere questa seduta alla schermata Home, apri il link e usa il menu del browser.</p>' +
+      '<input id="directUrl" type="text" readonly value="' + esc(url) + '" aria-label="Link diretto a ' + sd.title + '">' +
+      '<button type="button" class="btn small ghost" id="copyBtn" data-act="copy">Copia il link</button></section>';
+    view.innerHTML = html;
+    refreshAll(sd);
+  }
+
+  function renderGuide() {
+    view.innerHTML =
+      '<p class="warn" id="warn" role="status"' + (storageOk ? " hidden" : "") + ">Il salvataggio non funziona in questo browser. Carichi e serie si perdono se chiudi la pagina.</p>" +
+      '<section class="head"><div><h1>Guida</h1></div></section>' +
+      '<section class="card"><h2>Note informative</h2>' + GUIDE.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") + "</section>" +
+      '<section class="card"><h2>Come usare la pagina</h2><ul>' +
+      "<li>Tocca una serie quando l'hai fatta. Parte il timer di recupero.</li>" +
+      "<li>Scrivi il carico: la pagina lo ricorda su questo telefono.</li>" +
+      "<li>Tocca «Avvia seduta» per far partire il cronometro.</li>" +
+      "<li>«Come si fa» mostra la spiegazione, le foto e il link al video.</li></ul></section>";
+  }
+
+  function refreshAll(sd) {
+    var w = S.week;
+    sd.ex.forEach(function (ex) { refreshEx(sd, ex, w); });
+    refreshTotal(sd, w);
+    paintSessionBox();
+  }
+  function refreshEx(sd, ex, w) {
+    var card = view.querySelector('.ex[data-ex="' + ex.id + '"]');
+    if (!card) return;
+    var n = ex.sets[w], d = doneCount(w, sd.id, ex);
+    var c = card.querySelector('[data-count="' + ex.id + '"]');
+    if (c) c.innerHTML = "<b>" + d + "</b> di " + n + " serie fatte";
+    card.classList.toggle("complete", n > 0 && d === n);
+  }
+  function refreshTotal(sd, w) {
+    var t = totals(sd, w), el = document.getElementById("tot"), bar = document.getElementById("totBar");
+    if (el) el.textContent = t.d + " / " + t.t;
+    if (bar) bar.style.width = (t.t ? Math.round(100 * t.d / t.t) : 0) + "%";
+  }
+
+  /* ---------- Sessione e cronometro ---------- */
+  var minScale = 0;
+  function paintSessionBox() {
+    var box = document.getElementById("sessionBox");
+    if (!box) return;
+    var sd = findSd(current);
+    if (!sd) return;
+    var ses = S.session;
+    if (ses && ses.sid === sd.id) {
+      minScale = 0;
+      box.innerHTML = '<div class="session"><div><div class="lab">Seduta in corso</div><div class="time" id="sesBig">00:00:00</div></div>' +
+        '<div><div class="mins" id="minBar" role="img" aria-label="Minuti della seduta"></div><div class="ticks" id="minTicks"></div></div>' +
+        '<button type="button" class="btn ghost" data-act="stop">Termina seduta</button></div>';
+      tick();
+    } else {
+      var other = ses ? findSd(ses.sid) : null;
+      var last = S.dur[sd.id];
+      box.innerHTML = '<button type="button" class="btn" data-act="start">' + (other ? "Termina " + other.title + " e avvia questa" : "Avvia seduta") + "</button>" +
+        (last ? '<p class="sub" style="margin:8px 0 0;color:var(--muted);font-size:15px">Ultima durata: ' + Math.max(1, Math.round(last / 60000)) + " min</p>" : "");
+    }
+  }
+  function paintMins(ms) {
+    var bar = document.getElementById("minBar");
+    if (!bar) return;
+    var m = ms / 60000, scale = m >= 60 ? 120 : 60;
+    if (scale !== minScale) {
+      minScale = scale;
+      var cells = "";
+      for (var i = 0; i < scale; i++) cells += "<i></i>";
+      bar.innerHTML = cells;
+      var step = scale === 60 ? 15 : 30, t = "";
+      for (var j = 0; j <= scale; j += step) t += '<span style="left:' + (100 * j / scale) + '%">' + j + "</span>";
+      document.getElementById("minTicks").innerHTML = t;
+    }
+    var full = Math.floor(m), frac = m - full, kids = bar.children;
+    for (var c = 0; c < kids.length; c++) {
+      var on = c < full;
+      kids[c].className = on ? "on" : "";
+      kids[c].style.background = (c === full) ? "linear-gradient(to right, var(--accent) " + Math.round(frac * 100) + "%, var(--cell) " + Math.round(frac * 100) + "%)" : "";
+    }
+    bar.setAttribute("aria-label", "Minuto " + (full + 1) + " della seduta");
+  }
+
+  /* ---------- Timer di recupero ---------- */
+  var rest = null, audio = null;
+  function ensureAudio() {
+    try {
+      if (!audio) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) audio = new AC(); }
+      if (audio && audio.state === "suspended") audio.resume();
+    } catch (e) { audio = null; }
+  }
+  function beep() {
+    try {
+      if (audio) {
+        [0, 0.25, 0.5].forEach(function (d) {
+          var o = audio.createOscillator(), g = audio.createGain();
+          o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+          g.gain.setValueAtTime(0.0001, audio.currentTime + d);
+          g.gain.exponentialRampToValueAtTime(0.4, audio.currentTime + d + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + d + 0.18);
+          o.start(audio.currentTime + d); o.stop(audio.currentTime + d + 0.2);
+        });
+      }
+    } catch (e) { /* ignora */ }
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e2) { /* ignora */ }
+  }
+  function startRest(ex) {
+    ensureAudio();
+    rest = { end: Date.now() + ex.sec * 1000, total: ex.sec, name: ex.name, fin: false, finAt: 0 };
+    tick();
+  }
+
+  var dock = document.getElementById("dock"), dockRest = document.getElementById("dockRest"), dockSes = document.getElementById("dockSes");
+  var restTime = document.getElementById("restTime"), restBar = document.getElementById("restBar"), restName = document.getElementById("restName");
+  var sesTime = document.getElementById("sesTime"), sesLabel = document.getElementById("sesLabel");
+
+  function tick() {
+    var now = Date.now(), showRest = false, showSes = false;
+    if (rest) {
+      var left = Math.ceil((rest.end - now) / 1000);
+      if (left > 0) {
+        showRest = true;
+        dockRest.classList.remove("done");
+        restName.textContent = "Recupero · " + rest.name;
+        restTime.textContent = mmss(left);
+        restBar.style.width = Math.max(0, Math.min(100, 100 * (rest.end - now) / (rest.total * 1000))) + "%";
+      } else {
+        if (!rest.fin) { rest.fin = true; rest.finAt = now; beep(); }
+        if (now - rest.finAt < 8000) {
+          showRest = true;
+          dockRest.classList.add("done");
+          restName.textContent = "Recupero finito · " + rest.name;
+          restTime.textContent = "Via!";
+        } else { rest = null; }
+      }
+    }
+    if (S.session) {
+      showSes = true;
+      var ms = now - S.session.start, sd = findSd(S.session.sid);
+      sesLabel.textContent = sd ? sd.title + " in corso" : "Seduta in corso";
+      sesTime.textContent = hms(ms);
+      var big = document.getElementById("sesBig");
+      if (big) { big.textContent = hms(ms); paintMins(ms); }
+    }
+    dockRest.hidden = !showRest;
+    dockSes.hidden = !showSes;
+    dock.hidden = !(showRest || showSes);
+  }
+  setInterval(tick, 250);
+
+  /* ---------- Eventi ---------- */
+  view.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act]");
+    if (!t) return;
+    var act = t.getAttribute("data-act"), sd = findSd(current);
+    if (!sd) return;
+    if (act === "week") {
+      S.week = parseInt(t.getAttribute("data-w"), 10); save(); renderSeduta(sd);
+    } else if (act === "set") {
+      var ex = findEx(sd, t.getAttribute("data-ex")), i = parseInt(t.getAttribute("data-i"), 10), k = key(S.week, sd.id, ex.id);
+      var arr = S.done[k] || [];
+      arr[i] = arr[i] ? 0 : 1;
+      S.done[k] = arr; save();
+      t.setAttribute("aria-pressed", arr[i] ? "true" : "false");
+      refreshEx(sd, ex, S.week); refreshTotal(sd, S.week);
+      if (arr[i]) startRest(ex);
+    } else if (act === "start") {
+      S.session = { sid: sd.id, start: Date.now() }; save(); ensureAudio(); paintSessionBox();
+    } else if (act === "stop") {
+      if (S.session) { S.dur[S.session.sid] = Date.now() - S.session.start; }
+      S.session = null; save(); paintSessionBox(); tick();
+    } else if (act === "reset") {
+      if (t.getAttribute("data-armed") === "1") {
+        sd.ex.forEach(function (ex) { delete S.done[key(S.week, sd.id, ex.id)]; });
+        save(); renderSeduta(sd);
+      } else {
+        t.setAttribute("data-armed", "1"); t.textContent = "Tocca di nuovo per azzerare";
+        setTimeout(function () { if (t.isConnected) { t.removeAttribute("data-armed"); t.textContent = "Azzera le serie di questa settimana"; } }, 4000);
+      }
+    } else if (act === "copy") {
+      var inp = document.getElementById("directUrl");
+      inp.focus(); inp.select();
+      var ok = false;
+      try { navigator.clipboard.writeText(inp.value).then(function () { t.textContent = "Link copiato"; }, function () { t.textContent = "Tieni premuto sul link per copiarlo"; }); ok = true; } catch (err) { /* ignora */ }
+      if (!ok) t.textContent = "Tieni premuto sul link per copiarlo";
+    }
+  });
+  view.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.getAttribute && t.getAttribute("data-act") === "load") {
+      var sd = findSd(current);
+      S.load[key(S.week, sd.id, t.getAttribute("data-ex"))] = t.value; save();
+    }
+  });
+  document.getElementById("restAdd").addEventListener("click", function () {
+    if (rest && !rest.fin) { rest.end += 15000; rest.total += 15; tick(); }
+  });
+  document.getElementById("restSkip").addEventListener("click", function () { rest = null; tick(); });
+
+  /* ---------- Navigazione con #seduta-1, #seduta-2, #seduta-3, #guida ---------- */
+  function route() {
+    var h = (location.hash || "").replace("#", ""), id = "s1";
+    if (h === "guida") id = "guida";
+    else {
+      var found = DATA.filter(function (d) { return d.hash === h; })[0];
+      id = found ? found.id : "s1";
+    }
+    current = id;
+    var tabs = document.querySelectorAll(".tab");
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].getAttribute("data-t") === id) tabs[i].setAttribute("aria-current", "page"); else tabs[i].removeAttribute("aria-current");
+    }
+    view.setAttribute("data-s", id);
+    if (id === "guida") renderGuide(); else renderSeduta(findSd(id));
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+
+  loadState();
+  route();
+  tick();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () { /* senza offline */ }); });
+  }
+})();
+</script>
+</body>
+</html>
