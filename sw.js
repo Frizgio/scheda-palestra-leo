@@ -1,6 +1,6 @@
 /* Service worker: tiene la pagina e le foto sul telefono, così funziona anche senza rete. */
-var CACHE = "scheda-leo-v1";
-var CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+var CACHE = "scheda-leo-v2";
+var CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "scheda.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }));

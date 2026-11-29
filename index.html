@@ -75,7 +75,7 @@ body {
 main[data-s="s1"] { --accent: var(--g); }
 main[data-s="s2"] { --accent: var(--b); }
 main[data-s="s3"] { --accent: var(--o); }
-main[data-s="guida"] { --accent: var(--ink); }
+main[data-s="guida"], main[data-s="scheda"] { --accent: var(--ink); }
 
 button, input, summary, a { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -85,17 +85,17 @@ button { cursor: pointer; }
 
 /* barra schede */
 .tabs { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
-.tabs .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 10px; padding-bottom: 10px; }
+.tabs .wrap { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding-top: 10px; padding-bottom: 10px; }
 .tab {
   display: flex; align-items: center; justify-content: center; text-align: center;
   min-height: 52px; padding: 4px 2px; border-radius: 12px; text-decoration: none;
-  font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1.05; letter-spacing: .01em;
+  font-family: var(--font-display); font-weight: 700; font-size: 17px; line-height: 1.05; letter-spacing: .01em;
   background: var(--surface); border: 2px solid var(--line); color: var(--ink);
 }
 .tab[data-t="s1"] { --tc: var(--g); }
 .tab[data-t="s2"] { --tc: var(--b); }
 .tab[data-t="s3"] { --tc: var(--o); }
-.tab[data-t="guida"] { --tc: var(--ink); }
+.tab[data-t="guida"], .tab[data-t="scheda"] { --tc: var(--ink); }
 .tab[aria-current="page"] { background: var(--tc); border-color: var(--tc); color: var(--on-accent); }
 .tab:not([aria-current="page"]) { border-bottom: 4px solid var(--tc); }
 
@@ -199,6 +199,13 @@ details.how[open] summary::after { content: "−"; }
 .card p, .card ul { margin: 0; }
 .card ul { padding-left: 20px; display: grid; gap: 6px; }
 
+/* scheda originale (immagine del PDF) */
+.pdf { margin-top: 14px; display: grid; gap: 10px; }
+.pdf .frame { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow-x: auto; }
+.pdf img { display: block; width: 100%; height: auto; }
+.pdf .frame.big img { width: 220%; max-width: none; }
+.pdf p { margin: 0; font-size: 15px; color: var(--muted); }
+
 /* barra in basso */
 #dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 2px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 #dock .wrap { display: grid; gap: 8px; padding-top: 8px; padding-bottom: 10px; }
@@ -226,6 +233,7 @@ details.how[open] summary::after { content: "−"; }
     <a class="tab" data-t="s2" href="#seduta-2">Seduta 2</a>
     <a class="tab" data-t="s3" href="#seduta-3">Seduta 3</a>
     <a class="tab" data-t="guida" href="#guida">Guida</a>
+    <a class="tab" data-t="scheda" href="#scheda">Scheda</a>
   </div>
 </nav>
 
@@ -501,6 +509,20 @@ details.how[open] summary::after { content: "−"; }
       "<li>«Come si fa» mostra la spiegazione, le foto e il link al video.</li></ul></section>";
   }
 
+  function renderScheda() {
+    view.innerHTML =
+      '<section class="head"><div><h1>Scheda</h1></div></section>' +
+      '<div class="pdf"><p>La scheda originale in PDF, come l\'hai inviata.</p>' +
+      '<button type="button" class="btn small ghost" id="zoomBtn" aria-pressed="false">Ingrandisci</button>' +
+      '<div class="frame" id="pdfFrame"><img src="scheda.png" alt="Scheda di allenamento originale: tre tabelle, una per seduta, con esercizi, settimane da 1 a 4, scarico e recupero. In fondo ci sono le note informative."></div></div>';
+    document.getElementById("zoomBtn").addEventListener("click", function () {
+      var f = document.getElementById("pdfFrame"), on = !f.classList.contains("big");
+      f.classList.toggle("big", on);
+      this.setAttribute("aria-pressed", on ? "true" : "false");
+      this.textContent = on ? "Rimpicciolisci" : "Ingrandisci";
+    });
+  }
+
   function refreshAll(sd) {
     var w = S.week;
     sd.ex.forEach(function (ex) { refreshEx(sd, ex, w); });
@@ -683,7 +705,7 @@ details.how[open] summary::after { content: "−"; }
   /* ---------- Navigazione con #seduta-1, #seduta-2, #seduta-3, #guida ---------- */
   function route() {
     var h = (location.hash || "").replace("#", ""), id = "s1";
-    if (h === "guida") id = "guida";
+    if (h === "guida" || h === "scheda") id = h;
     else {
       var found = DATA.filter(function (d) { return d.hash === h; })[0];
       id = found ? found.id : "s1";
@@ -694,7 +716,7 @@ details.how[open] summary::after { content: "−"; }
       if (tabs[i].getAttribute("data-t") === id) tabs[i].setAttribute("aria-current", "page"); else tabs[i].removeAttribute("aria-current");
     }
     view.setAttribute("data-s", id);
-    if (id === "guida") renderGuide(); else renderSeduta(findSd(id));
+    if (id === "guida") renderGuide(); else if (id === "scheda") renderScheda(); else renderSeduta(findSd(id));
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
